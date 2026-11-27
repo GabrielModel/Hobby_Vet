@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Painel | Hobby Clínica e Pet Shop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <!-- LOGIN (demonstração: a senha fica no admin.js, então NÃO é segurança de verdade) -->
+  <div class="login" id="login">
+    <form class="login-card" id="form-login">
+      <div class="logo-login"><svg class="ico" aria-hidden="true"><use href="#i-paw"></use></svg></div>
+      <h1>Hobby <span>Clínica</span></h1>
+      <p>Área administrativa</p>
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <input type="password" id="senha" autocomplete="current-password" autofocus required>
+      </div>
+      <p class="erro" id="erro-login" hidden>Senha incorreta.</p>
+      <button type="submit" class="btn">Entrar</button>
+      <p class="dica">Demonstração: a senha é <strong>admin123</strong></p>
+      <a href="index.html" class="voltar">Voltar ao site</a>
+    </form>
+  </div>
+
+  <!-- APP -->
+  <div class="app" id="app" hidden>
+    <aside class="side">
+      <div class="marca"><svg class="ico" aria-hidden="true"><use href="#i-paw"></use></svg> Hobby <span>Clínica</span></div>
+      <nav class="side-nav">
+        <button class="nav-btn ativo" data-aba="agenda"><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg> <span>Agenda</span></button>
+        <button class="nav-btn" data-aba="lista"><svg class="ico" aria-hidden="true"><use href="#i-list"></use></svg> <span>Agendamentos</span></button>
+        <button class="nav-btn" data-aba="clientes"><svg class="ico" aria-hidden="true"><use href="#i-users"></use></svg> <span>Clientes</span></button>
+      </nav>
+      <div class="rodape">
+        <button class="link-side" id="btn-seed"><svg class="ico" aria-hidden="true"><use href="#i-sparkles"></use></svg> Carregar dados de exemplo</button>
+        <button class="link-side" id="btn-limpar"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Apagar todos os dados</button>
+        <a class="link-side" href="index.html"><svg class="ico" aria-hidden="true"><use href="#i-globe"></use></svg> Ver o site</a>
+        <button class="link-side" id="btn-sair"><svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg> Sair</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topo">
+        <div>
+          <h1 id="titulo-aba">Agenda</h1>
+          <p id="data-hoje"></p>
+        </div>
+        <button class="btn" id="btn-novo"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg> Novo agendamento</button>
+      </header>
+
+      <section class="stats">
+        <div class="stat"><div class="ic i1"><svg class="ico" aria-hidden="true"><use href="#i-calendar-check"></use></svg></div><div><strong id="st-hoje">0</strong><span>Atendimentos hoje</span></div></div>
+        <div class="stat"><div class="ic i2"><svg class="ico" aria-hidden="true"><use href="#i-calendar-week"></use></svg></div><div><strong id="st-semana">0</strong><span>Nesta semana</span></div></div>
+        <div class="stat"><div class="ic i3"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg></div><div><strong id="st-pend">0</strong><span>Aguardando confirmação</span></div></div>
+        <div class="stat"><div class="ic i4"><svg class="ico" aria-hidden="true"><use href="#i-users"></use></svg></div><div><strong id="st-clientes">0</strong><span>Clientes</span></div></div>
+      </section>
+
+      <!-- ===== Aba: agenda (dia / semana / mês, com arrastar e soltar) ===== -->
+      <section class="painel aba" id="aba-agenda">
+        <div class="barra-sem">
+          <div class="nav-periodo">
+            <button class="btn-ic" id="ag-ant" aria-label="Anterior">‹</button>
+            <button class="btn-ic" id="ag-prox" aria-label="Próximo">›</button>
+            <button class="mini-btn" id="ag-hoje">Hoje</button>
+          </div>
+          <div class="rotulo" id="rotulo-ag" aria-live="polite"></div>
+          <div class="segmentado" role="group" aria-label="Visualização">
+            <button type="button" data-view="dia">Dia</button>
+            <button type="button" data-view="semana">Semana</button>
+            <button type="button" data-view="mes">Mês</button>
+          </div>
+          <select id="ag-area" aria-label="Qual agenda mostrar">
+            <option value="">Todas as agendas</option>
+            <option value="vet">Veterinária</option>
+            <option value="estetica">Banho e tosa</option>
+          </select>
+        </div>
+        <div class="legenda">
+          <span><i style="background:#f59e0b"></i>Pendente</span>
+          <span><i style="background:#0f8b8d"></i>Confirmado</span>
+          <span><i style="background:#3b6fb6"></i>Concluído</span>
+          <span><svg class="ico" aria-hidden="true"><use href="#i-stethoscope"></use></svg>Veterinária</span>
+          <span><svg class="ico" aria-hidden="true"><use href="#i-bottle"></use></svg>Banho e tosa</span>
+        </div>
+        <div class="grade-wrap" id="grade-wrap"><div class="grade" id="grade"></div></div>
+        <div class="mes" id="mes" hidden></div>
+        <p class="dica-grade">Arraste um atendimento para outro horário ou dia (no celular, segure o dedo um instante antes de arrastar). Clique para ver e editar. Clique num horário livre para agendar.</p>
+      </section>
+
+      <!-- ===== Aba: lista com seleção ===== -->
+      <section class="painel aba" id="aba-lista" hidden>
+        <div class="filtros">
+          <input type="search" id="f-busca" placeholder="Buscar por tutor, pet, telefone ou CPF" aria-label="Buscar agendamentos">
+          <select id="f-status" aria-label="Status">
+            <option value="">Todos os status</option>
+            <option value="pendente">Pendente</option>
+            <option value="confirmado">Confirmado</option>
+            <option value="concluido">Concluído</option>
+            <option value="cancelado">Cancelado</option>
+          </select>
+          <select id="f-servico" aria-label="Serviço">
+            <option value="">Todos os serviços</option>
+            <optgroup label="Veterinária"><option>Consulta</option><option>Vacinação</option><option>Exame</option><option>Cirurgia</option></optgroup>
+            <optgroup label="Banho e tosa"><option>Banho</option><option>Banho e tosa</option></optgroup>
+          </select>
+          <select id="f-periodo" aria-label="Período">
+            <option value="">Todo o período</option>
+            <option value="hoje">Hoje</option>
+            <option value="proximos">Próximos 7 dias</option>
+            <option value="mes">Este mês</option>
+            <option value="passados">Passados</option>
+          </select>
+          <button class="mini-btn" id="btn-csv"><svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg> Exportar CSV</button>
+        </div>
+
+        <div class="barra-sel" id="barra-sel" hidden>
+          <strong id="sel-qtd">0 selecionados</strong>
+          <div class="sel-acoes">
+            <span class="sel-rotulo">Marcar como:</span>
+            <button class="mini-btn" data-massa="confirmado">Confirmado</button>
+            <button class="mini-btn" data-massa="concluido">Concluído</button>
+            <button class="mini-btn" data-massa="pendente">Pendente</button>
+            <button class="mini-btn" data-massa="cancelado">Cancelado</button>
+            <button class="mini-btn" id="sel-csv"><svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg> Exportar</button>
+            <button class="btn-perigo" id="sel-excluir"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Excluir</button>
+            <button class="mini-btn" id="sel-limpar">Limpar seleção</button>
+          </div>
+        </div>
+
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th class="col-sel"><input type="checkbox" id="sel-todos" aria-label="Selecionar todos os agendamentos da lista"></th>
+              <th>Data e hora</th><th>Tutor</th><th>Pet</th><th>Serviço</th><th>Status</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="corpo-lista"></tbody>
+        </table>
+      </section>
+
+      <!-- ===== Aba: clientes ===== -->
+      <section class="aba" id="aba-clientes" hidden>
+        <div class="painel barra-cli">
+          <div class="filtros">
+            <input type="search" id="c-busca" placeholder="Buscar por nome, telefone, CPF ou pet" aria-label="Buscar clientes">
+            <select id="c-especie" aria-label="Espécie">
+              <option value="">Todas as espécies</option>
+              <option>Cachorro</option><option>Gato</option><option value="Outro">Outros animais</option>
+            </select>
+            <select id="c-situacao" aria-label="Situação">
+              <option value="">Todos os clientes</option>
+              <option value="proximo">Com horário marcado</option>
+              <option value="sem">Sem horário marcado</option>
+              <option value="sumido">Sem visita há mais de 6 meses</option>
+            </select>
+            <select id="c-ordem" aria-label="Ordenar por">
+              <option value="nome">Ordenar por nome</option>
+              <option value="total">Mais atendimentos</option>
+              <option value="proximo">Próximo horário</option>
+              <option value="ultimo">Visita mais recente</option>
+            </select>
+          </div>
+          <div class="cli-linha2">
+            <div class="segmentado" role="group" aria-label="Período">
+              <button type="button" data-per="tudo">Tudo</button>
+              <button type="button" data-per="dia">Diário</button>
+              <button type="button" data-per="semana">Semanal</button>
+              <button type="button" data-per="mes">Mensal</button>
+            </div>
+            <div class="nav-periodo" id="c-nav" hidden>
+              <button class="btn-ic" id="c-ant" aria-label="Período anterior">‹</button>
+              <strong id="c-rotulo"></strong>
+              <button class="btn-ic" id="c-prox" aria-label="Próximo período">›</button>
+            </div>
+            <span class="espaco"></span>
+            <span id="c-contagem" class="contagem" aria-live="polite"></span>
+            <div class="segmentado" role="group" aria-label="Visualização">
+              <button type="button" data-modo="blocos" aria-label="Ver em blocos"><svg class="ico" aria-hidden="true"><use href="#i-calendar-week"></use></svg> Blocos</button>
+              <button type="button" data-modo="lista" aria-label="Ver em lista"><svg class="ico" aria-hidden="true"><use href="#i-list"></use></svg> Lista</button>
+            </div>
+          </div>
+        </div>
+        <div id="clientes"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: novo agendamento / editar -->
+  <dialog id="modal">
+    <form id="form-ag" class="modal-in">
+      <div class="modal-top">
+        <h2 id="modal-titulo">Novo agendamento</h2>
+        <button type="button" class="btn-ic" id="modal-fechar" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="g2">
+        <div class="campo"><label for="m-tutor">Tutor</label><input id="m-tutor" name="tutor" maxlength="120" required></div>
+        <div class="campo"><label for="m-cpf">CPF</label><input id="m-cpf" name="cpf" data-mascara="cpf" placeholder="000.000.000-00"></div>
+      </div>
+      <div class="g2">
+        <div class="campo"><label for="m-fone">WhatsApp</label><input id="m-fone" name="fone" type="tel" data-mascara="telefone" placeholder="(51) 90000-0000" required></div>
+        <div class="campo"><label for="m-pet">Nome do pet</label><input id="m-pet" name="pet" maxlength="80" required></div>
+      </div>
+      <div class="g2">
+        <div class="campo"><label for="m-especie">Espécie</label>
+          <select id="m-especie" name="especie"><option>Cachorro</option><option>Gato</option><option value="Outro">Outro animal</option></select></div>
+        <div class="campo"><label for="m-servico">Serviço</label>
+          <select id="m-servico" name="servico">
+            <optgroup label="Veterinária"><option>Consulta</option><option>Vacinação</option><option>Exame</option><option>Cirurgia</option></optgroup>
+            <optgroup label="Banho e tosa"><option>Banho</option><option>Banho e tosa</option></optgroup>
+          </select></div>
+      </div>
+      <div class="campo" id="m-campo-animal" hidden><label for="m-animal">Qual animal?</label><input id="m-animal" name="animal" maxlength="40" placeholder="Ex.: coelho, calopsita, hamster"></div>
+      <div class="g2">
+        <div class="campo"><label for="m-data">Data</label><input id="m-data" name="data" type="date" required></div>
+        <div class="campo"><label for="m-hora">Horário</label><select id="m-hora" name="hora" required></select></div>
+      </div>
+      <div class="campo"><label for="m-status">Status</label>
+        <select id="m-status" name="status">
+          <option value="pendente">Pendente</option>
+          <option value="confirmado">Confirmado</option>
+          <option value="concluido">Concluído</option>
+          <option value="cancelado">Cancelado</option>
+        </select></div>
+      <div class="campo"><label for="m-obs">Observações</label><textarea id="m-obs" name="obs" rows="3"></textarea></div>
+      <p class="meta" id="meta-criado"></p>
+      <p class="erro" id="erro-modal" hidden></p>
+      <div class="modal-acoes">
+        <button type="button" class="btn-perigo" id="btn-excluir">Excluir</button>
+        <a class="mini-btn" id="link-zap" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-whatsapp"></use></svg> WhatsApp</a>
+        <span class="espaco"></span>
+        <button type="submit" class="btn">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="icones.js"></script>
+  <script src="validacao.js"></script>
+  <script src="agenda.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
