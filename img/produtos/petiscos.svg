@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img"><ellipse cx="80" cy="108" rx="46" ry="6" fill="rgba(10,40,42,.12)"/>
+<path d="M52 44h56v52a10 10 0 0 1-10 10H62a10 10 0 0 1-10-10z" fill="#f59e0b"/>
+<rect x="48" y="34" width="64" height="14" rx="5" fill="#d97706"/>
+<g transform="translate(72 26) rotate(-20)" fill="#f3dcb8"><rect x="-13" y="-3.5" width="26" height="7" rx="3"/><circle cx="-13" cy="-4" r="4.5"/><circle cx="-13" cy="4" r="4.5"/><circle cx="13" cy="-4" r="4.5"/><circle cx="13" cy="4" r="4.5"/></g><g transform="translate(90 22) rotate(15)" fill="#ead0a3"><rect x="-13" y="-3.5" width="26" height="7" rx="3"/><circle cx="-13" cy="-4" r="4.5"/><circle cx="-13" cy="4" r="4.5"/><circle cx="13" cy="-4" r="4.5"/><circle cx="13" cy="4" r="4.5"/></g>
+<rect x="58" y="58" width="44" height="30" rx="6" fill="#fff8ec"/><g transform="translate(80 73) rotate(0)" fill="#d9a85f"><rect x="-13" y="-3.5" width="26" height="7" rx="3"/><circle cx="-13" cy="-4" r="4.5"/><circle cx="-13" cy="4" r="4.5"/><circle cx="13" cy="-4" r="4.5"/><circle cx="13" cy="4" r="4.5"/></g></svg>

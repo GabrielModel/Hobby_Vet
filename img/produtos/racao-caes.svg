@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img"><ellipse cx="80" cy="108" rx="46" ry="6" fill="rgba(10,40,42,.12)"/>
+<path d="M50 22h60l6 82H44z" fill="#0f8b8d"/><path d="M50 22h60l1.2 12H48.8z" fill="#0a6466"/>
+<path d="M48 22c4-5 60-5 64 0" fill="none" stroke="#0a6466" stroke-width="4" stroke-linecap="round"/>
+<rect x="56" y="44" width="48" height="40" rx="8" fill="#fff8ec"/>
+<g transform="translate(80 62) scale(1.25)" fill="#f59e0b"><ellipse cx="0" cy="6" rx="7" ry="5.6"/><ellipse cx="-9" cy="-2" rx="2.8" ry="3.4"/><ellipse cx="-3.6" cy="-8" rx="2.8" ry="3.6"/><ellipse cx="3.6" cy="-8" rx="2.8" ry="3.6"/><ellipse cx="9" cy="-2" rx="2.8" ry="3.4"/></g>
+<rect x="62" y="90" width="36" height="9" rx="4.5" fill="#f59e0b"/><text x="80" y="97" font-family="Arial,sans-serif" font-size="7.5" font-weight="700" fill="#ffffff" text-anchor="middle">10 kg</text></svg>
