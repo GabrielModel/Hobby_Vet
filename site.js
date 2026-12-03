@@ -9,9 +9,23 @@
     if (destino === pagina || (destino === "index.html" && pagina === "")) a.setAttribute("aria-current", "page");
   });
 
-  /* Fecha o menu do celular ao tocar num link (âncoras na mesma página) */
+  /* Menu do celular: abre logo abaixo do cabeçalho e trava a rolagem da página enquanto estiver aberto */
   const toggle = document.getElementById("menu-toggle");
-  document.querySelectorAll(".nav a").forEach(a => a.addEventListener("click", () => { if (toggle) toggle.checked = false; }));
+  const header = document.querySelector(".header");
+  function atualizarMenu() {
+    if (!toggle) return;
+    if (toggle.checked && header) document.documentElement.style.setProperty("--topo-menu", Math.round(header.getBoundingClientRect().bottom) + "px");
+    document.body.classList.toggle("menu-aberto", toggle.checked);
+    const botao = document.querySelector(".hamburger");
+    if (botao) botao.setAttribute("aria-label", toggle.checked ? "Fechar menu" : "Abrir menu");
+  }
+  function fecharMenu() { if (toggle && toggle.checked) { toggle.checked = false; atualizarMenu(); } }
+  if (toggle) {
+    toggle.addEventListener("change", atualizarMenu);
+    document.querySelectorAll(".nav a").forEach(a => a.addEventListener("click", fecharMenu)); // tocou num link: fecha
+    document.addEventListener("keydown", e => { if (e.key === "Escape") fecharMenu(); });
+    window.addEventListener("resize", () => { if (window.innerWidth > 760) fecharMenu(); else atualizarMenu(); });
+  }
 
   /* "Como é a consulta": no computador abre ao passar o mouse; no celular, ao tocar */
   document.querySelectorAll(".passo-btn").forEach(btn => {

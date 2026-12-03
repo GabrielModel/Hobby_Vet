@@ -19,13 +19,17 @@
       <div class="logo-login"><svg class="ico" aria-hidden="true"><use href="#i-paw"></use></svg></div>
       <h1>Hobby <span>Clínica</span></h1>
       <p>Área administrativa</p>
+      <div class="campo" id="campo-email">
+        <label for="email">E-mail</label>
+        <input type="email" id="email" autocomplete="username" required>
+      </div>
       <div class="campo">
         <label for="senha">Senha</label>
         <input type="password" id="senha" autocomplete="current-password" autofocus required>
       </div>
-      <p class="erro" id="erro-login" hidden>Senha incorreta.</p>
-      <button type="submit" class="btn">Entrar</button>
-      <p class="dica">Demonstração: a senha é <strong>admin123</strong></p>
+      <p class="erro" id="erro-login" hidden></p>
+      <button type="submit" class="btn" id="btn-entrar">Entrar</button>
+      <p class="dica" id="dica-login"></p>
       <a href="index.html" class="voltar">Voltar ao site</a>
     </form>
   </div>
@@ -43,6 +47,7 @@
         <button class="link-side" id="btn-seed"><svg class="ico" aria-hidden="true"><use href="#i-sparkles"></use></svg> Carregar dados de exemplo</button>
         <button class="link-side" id="btn-limpar"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Apagar todos os dados</button>
         <a class="link-side" href="index.html"><svg class="ico" aria-hidden="true"><use href="#i-globe"></use></svg> Ver o site</a>
+        <button class="link-side" id="btn-senha" hidden><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> Trocar senha</button>
         <button class="link-side" id="btn-sair"><svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg> Sair</button>
       </div>
     </aside>
@@ -55,6 +60,8 @@
         </div>
         <button class="btn" id="btn-novo"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg> Novo agendamento</button>
       </header>
+
+      <p class="aviso-modo" id="aviso-modo" hidden></p>
 
       <section class="stats">
         <div class="stat"><div class="ic i1"><svg class="ico" aria-hidden="true"><use href="#i-calendar-check"></use></svg></div><div><strong id="st-hoje">0</strong><span>Atendimentos hoje</span></div></div>
@@ -125,10 +132,10 @@
           <strong id="sel-qtd">0 selecionados</strong>
           <div class="sel-acoes">
             <span class="sel-rotulo">Marcar como:</span>
-            <button class="mini-btn" data-massa="confirmado">Confirmado</button>
-            <button class="mini-btn" data-massa="concluido">Concluído</button>
-            <button class="mini-btn" data-massa="pendente">Pendente</button>
-            <button class="mini-btn" data-massa="cancelado">Cancelado</button>
+            <button class="mini-btn st-confirmado" data-massa="confirmado">Confirmado</button>
+            <button class="mini-btn st-concluido" data-massa="concluido">Concluído</button>
+            <button class="mini-btn st-pendente" data-massa="pendente">Pendente</button>
+            <button class="mini-btn st-cancelado" data-massa="cancelado">Cancelado</button>
             <button class="mini-btn" id="sel-csv"><svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg> Exportar</button>
             <button class="btn-perigo" id="sel-excluir"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Excluir</button>
             <button class="mini-btn" id="sel-limpar">Limpar seleção</button>
@@ -238,6 +245,21 @@
         <span class="espaco"></span>
         <button type="submit" class="btn">Salvar</button>
       </div>
+    </form>
+  </dialog>
+
+  <!-- Trocar senha (só com o banco do XAMPP) -->
+  <dialog id="modal-senha">
+    <form id="form-senha" class="modal-in">
+      <div class="modal-top">
+        <h2>Trocar senha</h2>
+        <button type="button" class="btn-ic" id="senha-fechar" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="campo"><label for="s-atual">Senha atual</label><input type="password" id="s-atual" autocomplete="current-password" required></div>
+      <div class="campo"><label for="s-nova">Nova senha <small>(mínimo 8 caracteres)</small></label><input type="password" id="s-nova" autocomplete="new-password" minlength="8" required></div>
+      <div class="campo"><label for="s-conf">Repita a nova senha</label><input type="password" id="s-conf" autocomplete="new-password" minlength="8" required></div>
+      <p class="erro" id="erro-senha" hidden></p>
+      <div class="modal-acoes"><span class="espaco"></span><button type="submit" class="btn">Salvar nova senha</button></div>
     </form>
   </dialog>
 

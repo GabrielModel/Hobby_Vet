@@ -999,3 +999,52 @@ h1.titulo-sec { font-size: clamp(2rem, 4.4vw, 3rem); }
   .arrows label { width: 40px; height: 40px; font-size: 1.3rem; background: rgba(255,255,255,.22); }
   .slide { padding-bottom: 70px; }
 }
+
+.isca { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* =====================================================================
+   AJUSTES (dez/2026)
+   ===================================================================== */
+/* vacinas: botão de agendar acima das vacinas */
+.btn-topo-vac { margin-top: 18px; }
+/* banho e tosa: tabela sem a coluna de "Agendar" */
+.ts-linha { grid-template-columns: 1fr auto; }
+/* "O que fazemos": só os links sublinhados */
+.servico-links { gap: 6px 18px; }
+
+/* aviso "adicionado ao carrinho": não espreme em círculo no celular */
+.toast { width: max-content; max-width: calc(100vw - 32px); border-radius: 14px; line-height: 1.35; }
+
+@media (max-width: 760px) {
+  /* menu do celular: abre ocupando a tela abaixo do cabeçalho, por cima de tudo (inclusive da barra do carrinho),
+     com rolagem própria se não couber. O site.js calcula onde o cabeçalho termina (--topo-menu). */
+  .menu-toggle:checked ~ .nav {
+    position: fixed; left: 0; right: 0; top: var(--topo-menu, 60px); bottom: 0;
+    z-index: 40; margin: 0; padding: 4px 4% 24px; background: var(--branco);
+    overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--linha);
+    box-shadow: 0 12px 24px rgba(16, 39, 38, .12);
+  }
+  body.menu-aberto { overflow: hidden; }
+  .header { z-index: 41; }
+  .hamburger { position: relative; z-index: 42; }
+
+  /* carrinho: "Remover" não sai da caixa */
+  .remover { margin: -8px 0; padding: 12px 4px; }
+  .item .dir { min-width: 0; }
+  .item { grid-template-columns: 56px minmax(0, 1fr) auto; }
+  .item h3 { overflow-wrap: anywhere; }
+}
+/* colunas de grade nunca ficam mais largas que a tela */
+.agendar-grid > *, .checkout-layout > *, .cart-layout > *, .vet-grid > *, .duas-colunas > *, .contato-grid > * { min-width: 0; }
+.bloco, .resumo, .form { min-width: 0; }
+@media (max-width: 380px) {
+  /* carrinho em tela bem estreita: preço e "Remover" vão para a linha de baixo */
+  .item { grid-template-columns: 48px minmax(0, 1fr); }
+  .item .mini { width: 48px; height: 48px; }
+  .item .dir { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+  .qtd button { width: 40px; height: 40px; }
+  .form { padding: 16px 12px; }
+  .serv-op span { padding: 8px 10px; font-size: .88rem; }
+}
+.linha > .campo, .linha3 > .campo { min-width: 0; }
+.campo input:not([type="checkbox"]):not([type="radio"]), .campo select, .campo textarea { width: 100%; min-width: 0; }

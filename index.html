@@ -87,7 +87,6 @@
           <h3>Veterinária</h3>
           <p>Consulta, vacinação, exames e cirurgia para cães, gatos e outros pets.</p>
           <div class="servico-links">
-            <a href="index.html?servico=Consulta#agendar" class="btn btn-pequeno">Agendar consulta</a>
             <a href="pagina2.html" class="link-card">Vacinas e exames</a>
           </div>
         </article>
@@ -96,7 +95,6 @@
           <h3>Banho e tosa</h3>
           <p>Banho, tosa higiênica ou completa, corte de unhas e limpeza de ouvidos.</p>
           <div class="servico-links">
-            <a href="index.html?servico=Banho%20e%20tosa#agendar" class="btn btn-pequeno">Agendar banho</a>
             <a href="banho-tosa.html" class="link-card">Ver serviços</a>
           </div>
         </article>
@@ -105,7 +103,7 @@
           <h3>Pet shop</h3>
           <p>Ração, petisco, brinquedo, cama e higiene, com indicação de quem atende seu pet.</p>
           <div class="servico-links">
-            <a href="loja.html" class="btn btn-pequeno">Ver produtos</a>
+            <a href="loja.html" class="link-card">Ver produtos</a>
             <a href="pagina3.html" class="link-card">Sobre o pet shop</a>
           </div>
         </article>
@@ -118,7 +116,6 @@
       <div class="agendar-info">
         <h2 class="titulo-sec">Agendar horário</h2>
         <p>Escolha o serviço, o dia e o horário. A clínica confirma pelo WhatsApp.</p>
-        <p>Veterinária e banho e tosa têm agendas separadas: dá para marcar os dois no mesmo horário.</p>
         <h3>Antes de vir</h3>
         <ul class="checks">
           <li>Traga a carteirinha de vacinação.</li>
@@ -133,15 +130,11 @@
         <form id="form-agendamento" novalidate>
           <fieldset class="passo-ag-grupo">
             <legend class="passo-ag"><span>1</span> Serviço</legend>
-            <p class="grupo-nome">Veterinária</p>
             <div class="servicos-op">
               <label class="serv-op"><input type="radio" name="servico" value="Consulta" checked><span><svg class="ico" aria-hidden="true"><use href="#i-stethoscope"></use></svg> Consulta</span></label>
               <label class="serv-op"><input type="radio" name="servico" value="Vacinação"><span><svg class="ico" aria-hidden="true"><use href="#i-syringe"></use></svg> Vacinação</span></label>
               <label class="serv-op"><input type="radio" name="servico" value="Exame"><span><svg class="ico" aria-hidden="true"><use href="#i-microscope"></use></svg> Exame</span></label>
               <label class="serv-op"><input type="radio" name="servico" value="Cirurgia"><span><svg class="ico" aria-hidden="true"><use href="#i-medical-cross"></use></svg> Cirurgia</span></label>
-            </div>
-            <p class="grupo-nome">Banho e tosa</p>
-            <div class="servicos-op">
               <label class="serv-op"><input type="radio" name="servico" value="Banho"><span><svg class="ico" aria-hidden="true"><use href="#i-bottle"></use></svg> Banho</span></label>
               <label class="serv-op"><input type="radio" name="servico" value="Banho e tosa"><span><svg class="ico" aria-hidden="true"><use href="#i-sparkles"></use></svg> Banho e tosa</span></label>
             </div>
@@ -200,9 +193,11 @@
             <input type="text" id="animal" name="animal" maxlength="40" placeholder="Ex.: coelho, calopsita, hamster, jabuti">
           </div>
           <div class="campo">
-            <label for="obs">Observações <small>(opcional)</small></label>
-            <textarea id="obs" name="obs" rows="3" maxlength="500" placeholder="Ex.: está mancando da pata traseira; tem medo de secador"></textarea>
+            <label for="obs">Sugestões <small>(opcional)</small></label>
+            <textarea id="obs" name="obs" rows="3" maxlength="500" placeholder="Ex.: prefere tosa mais curta; está mancando da pata traseira; tem medo de secador"></textarea>
           </div>
+          <!-- campo-isca contra robôs: pessoas não veem; se vier preenchido, o servidor ignora o pedido -->
+          <div class="isca" aria-hidden="true"><label>Não preencha <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
           <label class="aceite"><input type="checkbox" name="aceite" required> <span>Concordo com o uso dos meus dados para este agendamento, conforme a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
           <p class="msg" id="msg-ag" role="status" aria-live="polite" hidden></p>
           <button type="submit" class="btn">Pedir horário</button>

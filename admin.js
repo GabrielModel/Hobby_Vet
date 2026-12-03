@@ -1,12 +1,10 @@
 /* ===== Painel administrativo =====
-   Lê os agendamentos de agenda.js (localStorage do navegador).
-   LOGIN DE DEMONSTRAÇÃO: a senha abaixo fica visível no código, então não
-   protege nada de verdade. Em produção use autenticação no servidor (auth.php). */
+   Usa o agenda.js, que fala com a API em PHP (banco MySQL do XAMPP) ou,
+   sem servidor, com o modo demonstração (dados só neste navegador). */
 (function () {
   "use strict";
   const A = window.Agenda, esc = A.esc, pad = A.pad;
   const $ = id => document.getElementById(id);
-  const SENHA = "admin123";
   const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   const DIAS_LONGOS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -38,6 +36,7 @@
     area: "",
     editando: null,
     sel: new Set(),
+    ocupado: false,
     cli: { per: "tudo", ref: hoje0(), modo: "blocos" }
   };
 
@@ -47,24 +46,108 @@
     let el = $("toast");
     if (!el) { el = document.createElement("div"); el.id = "toast"; el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
     el.innerHTML = "<span>" + esc(msg) + "</span>" + (desfazer ? '<button type="button">Desfazer</button>' : "");
-    if (desfazer) el.querySelector("button").addEventListener("click", () => { desfazer(); el.classList.remove("ativo"); });
+    if (desfazer) el.querySelector("button").addEventListener("click", () => { el.classList.remove("ativo"); desfazer(); });
     el.classList.add("ativo");
-    clearTimeout(timer); timer = setTimeout(() => el.classList.remove("ativo"), desfazer ? 6000 : 2400);
+    clearTimeout(timer); timer = setTimeout(() => el.classList.remove("ativo"), desfazer ? 6000 : 3000);
   }
 
-  /* ---------- login (demonstração) ---------- */
-  const logado = () => { try { return sessionStorage.getItem("hobby_admin") === "1"; } catch (e) { return false; } };
-  function entrar() { $("login").hidden = true; $("app").hidden = false; renderTudo(); }
-  $("form-login").addEventListener("submit", e => {
+  /* Roda uma ação no servidor: mostra o erro se der errado e volta ao login se a sessão expirou.
+     Devolve o resultado, ou null se falhou. */
+  async function executar(acao) {
+    estado.ocupado = true;
+    document.body.classList.add("aguardando");
+    try {
+      return await acao();
+    } catch (e) {
+      if (e.status === 401) { mostrarLogin("Sua sessão expirou. Entre de novo."); return null; }
+      toast(e.message || "Algo deu errado.");
+      return null;
+    } finally {
+      estado.ocupado = false;
+      document.body.classList.remove("aguardando");
+    }
+  }
+
+  /* =====================================================================
+     LOGIN
+     ===================================================================== */
+  const servidor = () => A.modo() === "servidor";
+
+  function mostrarLogin(erro) {
+    $("app").hidden = true; $("login").hidden = false;
+    $("erro-login").textContent = erro || ""; $("erro-login").hidden = !erro;
+  }
+
+  async function prepararLogin() {
+    await A.iniciar();
+    $("campo-email").hidden = !servidor();
+    $("email").required = servidor();
+    $("dica-login").innerHTML = servidor()
+      ? "Entre com o e-mail e a senha cadastrados no banco."
+      : "Modo demonstração (sem servidor): a senha é <strong>admin123</strong>.";
+    if (servidor() && A.erroBanco()) {
+      $("erro-login").textContent = A.erroBanco();
+      $("erro-login").hidden = false;
+    }
+    try {
+      const s = await A.sessao();
+      if (s.logado) return entrar();
+    } catch (e) { /* sem sessão: mostra o login */ }
+    $("login").hidden = false;
+    (servidor() ? $("email") : $("senha")).focus();
+  }
+
+  async function entrar() {
+    $("login").hidden = true; $("app").hidden = false;
+    $("btn-senha").hidden = !servidor();
+    const aviso = $("aviso-modo");
+    aviso.hidden = false;
+    if (!servidor()) {
+      aviso.className = "aviso-modo demo";
+      aviso.innerHTML = icone("info") + " <span><strong>Modo demonstração:</strong> sem servidor PHP, os agendamentos ficam salvos só neste navegador. Para usar o banco de dados, abra o site pelo XAMPP (http://localhost/...).</span>";
+    } else if (A.erroBanco()) {
+      aviso.className = "aviso-modo erro-banco";
+      aviso.innerHTML = icone("warning") + " <span>" + esc(A.erroBanco()) + "</span>";
+    } else {
+      aviso.hidden = true;
+    }
+    await executar(() => A.recarregar());
+    renderTudo();
+  }
+
+  $("form-login").addEventListener("submit", async e => {
     e.preventDefault();
-    if ($("senha").value === SENHA) {
-      try { sessionStorage.setItem("hobby_admin", "1"); } catch (err) {}
-      entrar();
-    } else { $("erro-login").hidden = false; }
+    const botao = $("btn-entrar");
+    botao.disabled = true;
+    try {
+      await A.login($("email").value.trim(), $("senha").value);
+      $("senha").value = "";
+      $("erro-login").hidden = true;
+      await entrar();
+    } catch (err) {
+      $("erro-login").textContent = err.message;
+      $("erro-login").hidden = false;
+    }
+    botao.disabled = false;
   });
-  $("btn-sair").addEventListener("click", () => {
-    try { sessionStorage.removeItem("hobby_admin"); } catch (err) {}
+  $("btn-sair").addEventListener("click", async () => {
+    try { await A.logout(); } catch (e) {}
     location.reload();
+  });
+
+  /* ---------- trocar senha ---------- */
+  const modalSenha = $("modal-senha");
+  $("btn-senha").addEventListener("click", () => { $("form-senha").reset(); $("erro-senha").hidden = true; modalSenha.showModal(); });
+  $("senha-fechar").addEventListener("click", () => modalSenha.close());
+  $("form-senha").addEventListener("submit", async e => {
+    e.preventDefault();
+    const erro = t => { $("erro-senha").textContent = t; $("erro-senha").hidden = false; };
+    if ($("s-nova").value !== $("s-conf").value) return erro("As duas senhas novas não são iguais.");
+    try {
+      await A.trocarSenha($("s-atual").value, $("s-nova").value);
+      modalSenha.close();
+      toast("Senha alterada");
+    } catch (err) { erro(err.message); }
   });
 
   const ativos = () => A.listar().filter(a => a.status !== "cancelado");
@@ -85,10 +168,10 @@
   function chipHtml(a, mini) {
     const area = A.areaDe(a.servico);
     if (mini) {
-      return '<button type="button" class="chip chip-mini st-' + a.status + ' ar-' + area + '" data-id="' + a.id + '" title="' +
+      return '<button type="button" class="chip chip-mini st-' + a.status + ' ar-' + area + '" data-id="' + esc(a.id) + '" title="' +
         esc(a.hora + " " + a.pet + " (" + a.servico + ")") + '">' + icone(ICONE_AREA[area]) + "<b>" + a.hora + "</b> " + esc(a.pet) + "</button>";
     }
-    return '<button type="button" class="chip st-' + a.status + ' ar-' + area + '" data-id="' + a.id + '">' +
+    return '<button type="button" class="chip st-' + a.status + ' ar-' + area + '" data-id="' + esc(a.id) + '">' +
       '<strong>' + icone(ICONE_AREA[area]) + " " + esc(a.pet) + "</strong><span>" + esc(a.servico) + ", " + esc(primeiro(a.tutor)) + "</span></button>";
   }
 
@@ -117,7 +200,7 @@
       dias.forEach(d => {
         const di = A.iso(d);
         if (!A.horarios(di).includes(hr)) { h += '<div class="g-cel fechado"></div>'; return; }
-        const ags = lista.filter(a => a.data === di && a.hora === hr).sort((x, y) => A.areaDe(x.servico).localeCompare(A.areaDe(y.servico))).reverse();
+        const ags = lista.filter(a => a.data === di && a.hora === hr).sort((x, y) => A.areaDe(y.servico).localeCompare(A.areaDe(x.servico)));
         const passado = new Date(di + "T" + hr) < agora;
         const temVaga = areasLivres.some(ar => !ags.some(a => A.areaDe(a.servico) === ar));
         h += '<div class="g-cel alvo' + (passado ? " passado" : "") + '" data-data="' + di + '" data-hora="' + hr + '">' +
@@ -139,15 +222,15 @@
   function renderMes() {
     const ref = estado.ref, ini = segunda(inicioMes(ref)), fim = fimMes(ref);
     const lista = ativos().filter(visivelNaArea), hoje = A.iso(new Date());
-    let h = '<div class="m-cab">' + ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map(d => "<span>" + d + "</span>").join("") + "</div><div class=\"m-grade\">";
+    let h = '<div class="m-cab">' + ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map(d => "<span>" + d + "</span>").join("") + '</div><div class="m-grade">';
     for (let d = new Date(ini); d <= fim || d.getDay() !== 1; d = addDias(d, 1)) {
       const di = A.iso(d), fora = d.getMonth() !== ref.getMonth(), domingo = d.getDay() === 0;
       const ags = lista.filter(a => a.data === di).sort((x, y) => x.hora.localeCompare(y.hora));
       const mostrar = telaPequena.matches ? 0 : 3;
       h += '<div class="m-dia' + (fora ? " fora" : "") + (domingo ? " fechado" : " alvo") + (di === hoje ? " hoje" : "") + '" data-data="' + di + '">' +
-        '<button type="button" class="m-num" data-ir="' + di + '" aria-label="Ver ' + di.split("-").reverse().join("/") + '">' + d.getDate() + "</button>" +
+        '<button type="button" class="m-num" data-ir="' + di + '" aria-label="Ver ' + A.br(di) + '">' + d.getDate() + "</button>" +
         ags.slice(0, mostrar).map(a => chipHtml(a, true)).join("") +
-        (ags.length > mostrar ? '<button type="button" class="m-mais" data-ir="' + di + '">' + (mostrar ? "+" + (ags.length - mostrar) + " mais" : ags.length + (ags.length === 1 ? " atend." : " atend.")) + "</button>" : "") +
+        (ags.length > mostrar ? '<button type="button" class="m-mais" data-ir="' + di + '">' + (mostrar ? "+" + (ags.length - mostrar) + " mais" : ags.length + " atend.") + "</button>" : "") +
         "</div>";
     }
     $("mes").innerHTML = h + "</div>";
@@ -209,12 +292,10 @@
   function destinoDe(alvo) {
     const a = A.listar().find(x => x.id === drag.id);
     if (!alvo || !a) return null;
-    const data = alvo.dataset.data, hora = alvo.dataset.hora || a.hora; // no mês mantém o horário
-    return { a, data, hora };
+    return { a, data: alvo.dataset.data, hora: alvo.dataset.hora || a.hora }; // no mês mantém o horário
   }
   function podeSoltar(dest) {
-    if (!dest) return false;
-    if (!A.horarios(dest.data).includes(dest.hora)) return false;
+    if (!dest || !A.horarios(dest.data).includes(dest.hora)) return false;
     if (dest.data === dest.a.data && dest.hora === dest.a.hora) return true;
     return !A.ocupado(dest.data, dest.hora, dest.a.id, A.areaDe(dest.a.servico));
   }
@@ -224,7 +305,7 @@
     if (drag.alvo && drag.alvo !== alvo) drag.alvo.classList.remove("alvo-ok", "alvo-ruim");
     drag.alvo = alvo;
     if (alvo) alvo.classList.add(podeSoltar(destinoDe(alvo)) ? "alvo-ok" : "alvo-ruim");
-    // rola a grade quando o arraste chega perto da borda
+    // rola a grade e a página quando o arraste chega perto da borda
     const wrap = $("grade-wrap"), r = wrap.getBoundingClientRect();
     if (!wrap.hidden) {
       if (y > r.bottom - 40) wrap.scrollTop += 12; else if (y < r.top + 50) wrap.scrollTop -= 12;
@@ -232,23 +313,22 @@
     }
     if (y > window.innerHeight - 30) window.scrollBy(0, 12); else if (y < 30) window.scrollBy(0, -12);
   }
-  function soltar(x, y) {
+  async function soltar(x, y) {
     const dest = destinoDe(alvoEm(x, y));
     limparArraste();
     ignorarClique = true; setTimeout(() => { ignorarClique = false; }, 50);
     if (!dest || (dest.data === dest.a.data && dest.hora === dest.a.hora)) return;
-    const antes = { data: dest.a.data, hora: dest.a.hora };
     if (!A.horarios(dest.data).includes(dest.hora)) { toast("A clínica não atende nesse horário."); return; }
-    if (!A.mover(dest.a.id, dest.data, dest.hora)) {
-      toast("Esse horário já tem atendimento na agenda de " + A.AREAS[A.areaDe(dest.a.servico)].toLowerCase() + ".");
-      return;
-    }
-    const d = A.dataDe(dest.data);
-    toast(dest.a.pet + " movido para " + DIAS[d.getDay()] + " " + A.br(dest.data).slice(0, 5) + " às " + dest.hora, () => {
-      if (A.mover(dest.a.id, antes.data, antes.hora)) { toast("Mudança desfeita"); renderTudo(); }
-      else toast("Não deu para desfazer: o horário antigo foi ocupado.");
-    });
+    const antes = { data: dest.a.data, hora: dest.a.hora }, id = dest.a.id, pet = dest.a.pet;
+    const ok = await executar(() => A.mover(id, dest.data, dest.hora));
     renderTudo();
+    if (!ok) return;
+    const d = A.dataDe(dest.data);
+    toast(pet + " movido para " + DIAS[d.getDay()] + " " + A.br(dest.data).slice(0, 5) + " às " + dest.hora, async () => {
+      const volta = await executar(() => A.mover(id, antes.data, antes.hora));
+      if (volta) toast("Mudança desfeita");
+      renderTudo();
+    });
   }
   function limparArraste() {
     clearTimeout(drag.timer);
@@ -324,7 +404,7 @@
   }
 
   function selectStatus(a) {
-    return '<select class="st-sel st-' + a.status + '" data-status-id="' + a.id + '" aria-label="Status de ' + esc(a.pet) + '">' +
+    return '<select class="st-sel st-' + a.status + '" data-status-id="' + esc(a.id) + '" aria-label="Status de ' + esc(a.pet) + '">' +
       Object.keys(A.STATUS).map(k => '<option value="' + k + '"' + (k === a.status ? " selected" : "") + ">" + A.STATUS[k] + "</option>").join("") + "</select>";
   }
 
@@ -334,7 +414,7 @@
     $("corpo-lista").innerHTML = l.length ? l.map(a => {
       const marcado = estado.sel.has(a.id);
       return '<tr class="' + (marcado ? "selecionada" : "") + '">' +
-        '<td class="col-sel"><input type="checkbox" data-sel="' + a.id + '"' + (marcado ? " checked" : "") + ' aria-label="Selecionar ' + esc(a.pet) + '"></td>' +
+        '<td class="col-sel"><input type="checkbox" data-sel="' + esc(a.id) + '"' + (marcado ? " checked" : "") + ' aria-label="Selecionar ' + esc(a.pet) + '"></td>' +
         '<td data-label="Data e hora"><strong>' + A.br(a.data) + "</strong><small>" + a.hora + "</small></td>" +
         '<td data-label="Tutor">' + esc(a.tutor) + "<small>" + esc(a.fone) + (a.cpf ? ", CPF " + esc(a.cpf) : "") + "</small></td>" +
         '<td data-label="Pet">' + iconeEspecie(a.especie) + " " + esc(a.pet) + "<small>" + esc(A.nomeEspecie(a)) + "</small></td>" +
@@ -342,8 +422,8 @@
         '<td data-label="Status">' + selectStatus(a) + "</td>" +
         '<td class="acoes-td"><div class="acoes-linha">' +
         '<a class="mini-btn" target="_blank" rel="noopener" href="' + zap(a.fone) + '" aria-label="WhatsApp de ' + esc(a.tutor) + '">' + icone("whatsapp") + "</a>" +
-        '<button class="mini-btn" data-acao="editar" data-id="' + a.id + '">Editar</button></div></td></tr>';
-    }).join("") : '<tr><td colspan="7" class="vazio-tab">Nenhum agendamento com esses filtros.</td></tr>';
+        '<button class="mini-btn" data-acao="editar" data-id="' + esc(a.id) + '">Editar</button></div></td></tr>';
+    }).join("") : '<tr><td colspan="7" class="vazio-tab">' + (A.listar().length ? "Nenhum agendamento com esses filtros." : "Nenhum agendamento ainda.") + "</td></tr>";
     atualizarBarraSel(l);
   }
 
@@ -362,7 +442,7 @@
     filtrados().forEach(a => { if (e.target.checked) estado.sel.add(a.id); else estado.sel.delete(a.id); });
     renderLista();
   });
-  $("corpo-lista").addEventListener("change", e => {
+  $("corpo-lista").addEventListener("change", async e => {
     const cb = e.target.closest("[data-sel]"), st = e.target.closest("[data-status-id]");
     if (cb) {
       if (cb.checked) estado.sel.add(cb.dataset.sel); else estado.sel.delete(cb.dataset.sel);
@@ -370,8 +450,9 @@
       atualizarBarraSel();
     }
     if (st) {
-      const r = mudarStatus([st.dataset.statusId], st.value);
-      toast(r.ok ? "Status alterado para " + A.STATUS[st.value].toLowerCase() : "Não deu: o horário já foi ocupado por outro agendamento.");
+      const status = st.value;
+      const r = await executar(() => A.mudarStatus([st.dataset.statusId], status));
+      if (r) toast(r.bloqueados.length ? "Não deu: o horário já foi ocupado por outro agendamento." : "Status alterado para " + A.STATUS[status].toLowerCase());
       renderTudo();
     }
   });
@@ -380,32 +461,21 @@
     if (b && b.dataset.acao === "editar") abrirModal(b.dataset.id);
   });
 
-  /* muda o status de vários; ao reativar um cancelado, confere se o horário continua livre */
-  function mudarStatus(ids, status) {
-    const lista = A.listar(), ok = [], bloqueados = [];
-    ids.forEach(id => {
-      const a = lista.find(x => x.id === id);
-      if (!a) return;
-      if (a.status === "cancelado" && status !== "cancelado" && A.ocupado(a.data, a.hora, a.id, A.areaDe(a.servico))) bloqueados.push(a);
-      else ok.push(id);
-    });
-    A.atualizarVarios(ok, { status });
-    return { ok: ok.length, bloqueados };
-  }
-  document.querySelectorAll("[data-massa]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-massa]").forEach(b => b.addEventListener("click", async () => {
     const status = b.dataset.massa, ids = Array.from(estado.sel);
-    const r = mudarStatus(ids, status);
-    toast(r.ok + (r.ok === 1 ? " agendamento marcado" : " agendamentos marcados") + " como " + A.STATUS[status].toLowerCase() +
-      (r.bloqueados.length ? ". " + r.bloqueados.length + " não mudou porque o horário já está ocupado." : ""));
-    estado.sel.clear(); // limpa a seleção para não excluir nada sem querer depois
+    const r = await executar(() => A.mudarStatus(ids, status));
+    if (r) {
+      toast(r.alterados + (r.alterados === 1 ? " agendamento marcado" : " agendamentos marcados") + " como " + A.STATUS[status].toLowerCase() +
+        (r.bloqueados.length ? ". " + r.bloqueados.length + " não mudou porque o horário já está ocupado." : ""));
+      estado.sel.clear(); // limpa a seleção para não excluir nada sem querer depois
+    }
     renderTudo();
   }));
-  $("sel-excluir").addEventListener("click", () => {
+  $("sel-excluir").addEventListener("click", async () => {
     const n = estado.sel.size;
     if (!confirm("Excluir " + n + (n === 1 ? " agendamento" : " agendamentos") + " definitivamente?")) return;
-    A.excluirVarios(Array.from(estado.sel));
-    estado.sel.clear();
-    toast(n + (n === 1 ? " agendamento excluído" : " agendamentos excluídos"));
+    const ok = await executar(() => A.excluir(Array.from(estado.sel)).then(() => true));
+    if (ok) { estado.sel.clear(); toast(n + (n === 1 ? " agendamento excluído" : " agendamentos excluídos")); }
     renderTudo();
   });
   $("sel-limpar").addEventListener("click", () => { estado.sel.clear(); renderLista(); });
@@ -459,7 +529,7 @@
     const intervalo = intervaloCli();
     const q = $("c-busca").value.trim().toLowerCase(), esp = $("c-especie").value, sit = $("c-situacao").value, ordem = $("c-ordem").value;
     const seisMeses = A.iso(addDias(new Date(), -182));
-    let l = montarClientes(intervalo).filter(c => {
+    const l = montarClientes(intervalo).filter(c => {
       if (q && !(c.nome + " " + c.fone + " " + c.cpf + " " + Object.keys(c.pets).join(" ")).toLowerCase().includes(q)) return false;
       if (esp && !c.especies.has(esp)) return false;
       if (sit === "proximo" && !c.proximo) return false;
@@ -470,7 +540,7 @@
     const cmp = {
       nome: (x, y) => x.nome.localeCompare(y.nome),
       total: (x, y) => (intervalo ? y.noPeriodo - x.noPeriodo : y.total - x.total) || x.nome.localeCompare(y.nome),
-      proximo: (x, y) => (x.proximo ? x.proximo.chave : "9") .localeCompare(y.proximo ? y.proximo.chave : "9"),
+      proximo: (x, y) => (x.proximo ? x.proximo.chave : "9").localeCompare(y.proximo ? y.proximo.chave : "9"),
       ultimo: (x, y) => (y.ultimo ? y.ultimo.chave : "0").localeCompare(x.ultimo ? x.ultimo.chave : "0")
     };
     return { lista: l.sort(cmp[ordem] || cmp.nome), intervalo };
@@ -593,7 +663,9 @@
     $("btn-excluir").hidden = !a;
     $("link-zap").hidden = !a;
     if (a) $("link-zap").href = zap(a.fone);
-    $("meta-criado").textContent = a && a.criado ? "Pedido em " + new Date(a.criado).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
+    $("meta-criado").textContent = a && a.criado
+      ? "Pedido em " + new Date(a.criado).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) + (a.origem === "site" ? ", pelo site" : ", pelo painel")
+      : "";
     $("erro-modal").hidden = true;
     modal.showModal();
   }
@@ -605,7 +677,7 @@
   modal.addEventListener("click", e => { if (e.target === modal) modal.close(); });
 
   function erroModal(t) { $("erro-modal").textContent = t; $("erro-modal").hidden = false; }
-  form.addEventListener("submit", e => {
+  form.addEventListener("submit", async e => {
     e.preventDefault();
     const dados = {
       tutor: campos.tutor.value.trim(), cpf: campos.cpf.value.trim(), fone: campos.fone.value.trim(), pet: campos.pet.value.trim(),
@@ -613,40 +685,54 @@
       servico: campos.servico.value, data: campos.data.value, hora: campos.hora.value, status: campos.status.value, obs: campos.obs.value.trim()
     };
     if (!dados.hora) return erroModal("Escolha um horário disponível.");
-    const area = A.areaDe(dados.servico);
-    if (dados.status !== "cancelado" && A.ocupado(dados.data, dados.hora, estado.editando, area)) {
-      return erroModal("Esse horário já está ocupado na agenda de " + A.AREAS[area].toLowerCase() + ".");
+    const botao = form.querySelector('button[type="submit"]');
+    botao.disabled = true;
+    try {
+      if (estado.editando) { await A.atualizar(estado.editando, dados); toast("Agendamento salvo"); }
+      else { await A.criar(dados); toast("Agendamento criado"); }
+      modal.close();
+    } catch (err) {
+      if (err.status === 401) { modal.close(); mostrarLogin("Sua sessão expirou. Entre de novo."); }
+      else erroModal(err.message);
     }
-    if (estado.editando) { A.atualizar(estado.editando, dados); toast("Agendamento salvo"); }
-    else { A.criar(dados); toast("Agendamento criado"); }
-    modal.close();
+    botao.disabled = false;
     renderTudo();
   });
 
-  $("btn-excluir").addEventListener("click", () => {
+  $("btn-excluir").addEventListener("click", async () => {
     if (!confirm("Excluir este agendamento definitivamente?")) return;
-    A.excluir(estado.editando);
-    estado.sel.delete(estado.editando);
-    modal.close();
-    toast("Agendamento excluído");
+    const id = estado.editando;
+    const ok = await executar(() => A.excluir([id]).then(() => true));
+    if (ok) { estado.sel.delete(id); modal.close(); toast("Agendamento excluído"); }
     renderTudo();
   });
 
   /* ---------- dados de exemplo / limpar ---------- */
-  $("btn-seed").addEventListener("click", () => {
-    if (!confirm("Adicionar agendamentos de exemplo em volta da data de hoje?")) return;
-    A.seedDemo(); renderTudo(); toast("Dados de exemplo carregados");
+  $("btn-seed").addEventListener("click", async () => {
+    if (!confirm("Adicionar agendamentos de exemplo em volta da data de hoje" + (servidor() ? " no banco de dados" : "") + "?")) return;
+    const ok = await executar(() => A.seedDemo().then(() => true));
+    if (ok) toast("Dados de exemplo carregados");
+    renderTudo();
   });
-  $("btn-limpar").addEventListener("click", () => {
-    if (!confirm("Apagar TODOS os agendamentos deste navegador?")) return;
-    A.limpar(); estado.sel.clear(); renderTudo(); toast("Todos os dados foram apagados");
+  $("btn-limpar").addEventListener("click", async () => {
+    if (!confirm(servidor() ? "Apagar TODOS os agendamentos do banco de dados? Isso não tem volta." : "Apagar TODOS os agendamentos deste navegador?")) return;
+    const ok = await executar(() => A.limpar().then(() => true));
+    if (ok) { estado.sel.clear(); toast("Todos os agendamentos foram apagados"); }
+    renderTudo();
   });
 
   /* ---------- atualização automática ---------- */
-  // Quando um cliente agenda no site (outra aba), o painel atualiza sozinho.
-  window.addEventListener("storage", () => { if (!$("app").hidden && !drag.ativo) renderTudo(); });
-  window.addEventListener("focus", () => { if (!$("app").hidden && !drag.ativo && !modal.open) renderTudo(); });
+  // Busca de novo no servidor (ou no navegador) quando o painel volta a ficar visível
+  // e a cada 60 segundos, para aparecerem os agendamentos novos feitos pelo site.
+  async function atualizarSozinho() {
+    if ($("app").hidden || drag.ativo || modal.open || modalSenha.open || estado.ocupado || document.hidden) return;
+    try { await A.recarregar(); renderTudo(); }
+    catch (e) { if (e.status === 401) mostrarLogin("Sua sessão expirou. Entre de novo."); }
+  }
+  window.addEventListener("focus", atualizarSozinho);
+  window.addEventListener("storage", () => { if (!servidor()) atualizarSozinho(); });
+  setInterval(atualizarSozinho, 60000);
   if (telaPequena.addEventListener) telaPequena.addEventListener("change", () => { if (!$("app").hidden) renderAgenda(); });
 
-  if (logado()) entrar();
+  prepararLogin();
 })();
